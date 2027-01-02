@@ -12,6 +12,7 @@ import LoadingSpinner from '@/components/ui/loadingSpinner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { ArrowRight, Github } from 'lucide-react';
+import { GITHUB_LOGIN_URL } from '@/lib/config';
 import FormAlert from './FormAlert';
 
 export const signUpFormSchema = zod.object({
@@ -130,7 +131,7 @@ const SignUpForm = () => {
                             </div>
                         </div>
 
-                        <Button onClick={() => window.location.href = `${import.meta.env.VITE_API_URL}/auth/github/login`} 
+                        <Button onClick={() => window.location.href = GITHUB_LOGIN_URL} 
                         className='w-full' variant="outline" type="button">
                             <>
                                 <Github className="w-4 h-4 mr-2" />

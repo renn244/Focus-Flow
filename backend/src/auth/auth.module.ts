@@ -28,5 +28,7 @@ import { MfaService } from './mfa.service';
   ],
   controllers: [AuthController, MfaController],
   providers: [AuthService, MfaService, LocalStrategy, GithubStrategy, JwtStrategy],
+  // The live-update gateway checks the same tokens.
+  exports: [JwtModule],
 })
 export class AuthModule {}

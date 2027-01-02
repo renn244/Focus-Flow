@@ -8,6 +8,7 @@ import { TeamService } from './team.service';
 import { TeamGateway } from './team.gateway';
 import { TeamSharedService } from './team.shared.service';
 import { AuditLogModule } from 'src/audit-log/audit-log.module';
+import { AuthModule } from 'src/auth/auth.module';
 
 @Global()
 @Module({
@@ -20,6 +21,7 @@ import { AuditLogModule } from 'src/audit-log/audit-log.module';
     ]),
     forwardRef(() => ProjectsModule), 
     UserModule,
+    AuthModule,
     AuditLogModule
   ],
   providers: [TeamSharedService, TeamService, TeamGateway],

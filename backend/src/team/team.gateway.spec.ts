@@ -1,3 +1,4 @@
+import { JwtService } from '@nestjs/jwt';
 import { Types } from 'mongoose';
 import { TeamGateway } from './team.gateway';
 
@@ -6,20 +7,23 @@ describe('TeamGateway presence', () => {
     const projectId = new Types.ObjectId().toString();
     const member = { _id: userId, displayName: 'Alex' };
 
+    const jwt = new JwtService({ secret: 'test-secret' });
+    const token = jwt.sign({ id: userId });
+
     const emit = jest.fn();
     let gateway: TeamGateway;
 
     const socket = (id: string) => ({
         id,
         disconnected: false,
-        handshake: { query: { userId, projectId } },
+        handshake: { auth: { token }, query: { projectId } },
         join: jest.fn().mockResolvedValue(undefined),
         disconnect: jest.fn(),
     }) as any;
 
     beforeEach(() => {
         emit.mockClear();
-        gateway = new TeamGateway({ getMembers: jest.fn().mockResolvedValue([{ user: member }]) } as any);
+        gateway = new TeamGateway({ getMembers: jest.fn().mockResolvedValue([{ user: member }]) } as any, jwt);
         gateway.io = { to: jest.fn(() => ({ emit })) } as any;
     });
 
@@ -43,9 +47,21 @@ describe('TeamGateway presence', () => {
     });
 
     it('rejects a socket with an invalid project id instead of crashing', async () => {
-        const bad = { ...socket('c'), handshake: { query: { userId, projectId: 'not-an-id' } } };
+        const bad = { ...socket('c'), handshake: { auth: { token }, query: { projectId: 'not-an-id' } } };
         await gateway.handleConnection(bad);
         expect(bad.disconnect).toHaveBeenCalled();
         expect(gateway.getUserIdsInProject('not-an-id')).toEqual([]);
+    });
+
+    it.each([
+        ['no token, only a claimed user id', undefined],
+        ['a token signed by someone else', new JwtService({ secret: 'other' }).sign({ id: userId })],
+        ['an expired token', jwt.sign({ id: userId }, { expiresIn: -10 })],
+    ])('rejects a socket with %s', async (_name, badToken) => {
+        const forged = { ...socket('d'), handshake: { auth: { token: badToken }, query: { userId, projectId } } };
+        await gateway.handleConnection(forged);
+        expect(forged.disconnect).toHaveBeenCalled();
+        expect(forged.join).not.toHaveBeenCalled();
+        expect(gateway.getUserIdsInProject(projectId)).toEqual([]);
     });
 });

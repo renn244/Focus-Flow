@@ -13,7 +13,8 @@ import { Note, NoteDocument } from 'src/schema/Note.schema';
 import { Project, ProjectDocument } from 'src/schema/Project.schema';
 import { Task, TaskDocument } from 'src/schema/Task.schema';
 import { User, UserDocument } from 'src/schema/User.schema';
-import { clientUrl, DiscordIntegrationService } from './discord-integration.service';
+import { clientUrl } from 'src/lib/utils/clientUrl';
+import { DiscordIntegrationService } from './discord-integration.service';
 import { dailySummaryMessage, noteCreatedMessage, SummaryTask, TaskInfo, taskCreatedMessage, taskMovedMessage } from './discord-messages';
 import { dayBounds } from './time';
 

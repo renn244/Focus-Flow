@@ -48,7 +48,10 @@ export class UserController {
 
   @Get(':id')
   async getUserById(@Param('id', ParseObjectIdPipe) id: Types.ObjectId) {
-    return this.userService.findById(id.toString());
+    // Public profile fields only: never the password hash or the email.
+    return this.userService.findById(id.toString(), {
+      select: 'username displayName avatarUrl',
+    });
   }
 
   @ApiOperation({ summary: 'Update the signed-in user profile' })

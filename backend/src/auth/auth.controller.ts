@@ -8,7 +8,11 @@ import { GithubAuthGuard } from 'src/lib/guards/GithubAuthGuard';
 import { LocalLoginDto } from './dto/LocalLogin.dto';
 import { ApiBearerAuth, ApiResponse, ApiServiceUnavailableResponse, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { MfaService } from './mfa.service';
+import { clientUrl } from 'src/lib/utils/clientUrl';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
+import { EMAIL_LIMIT, SignInThrottlerGuard } from 'src/lib/guards/SignInThrottlerGuard';
 
+@UseGuards(SignInThrottlerGuard)
 @Controller('auth')
 export class AuthController {
     constructor(
@@ -27,10 +31,10 @@ export class AuthController {
 
         // checking if token returns token: { message }
         if('message' in token) {
-            return res.redirect(`http://localhost:5173/redirect-token?error=${token.message}`);
+            return res.redirect(clientUrl(`/redirect-token?error=${encodeURIComponent(token.message)}`));
         }
 
-        return res.redirect(`http://localhost:5173/redirect-token?access_token=${token?.access_token}`)
+        return res.redirect(clientUrl(`/redirect-token?access_token=${token?.access_token}`))
     }
 
     @ApiUnauthorizedResponse({ description: 'Invalid credentials'})
@@ -55,6 +59,7 @@ export class AuthController {
         status: 201, description: 'User created successfully',
         example: { message: 'User created successfully', email: 'john_doe@gmail.com',  }
     })
+    @Throttle({ default: EMAIL_LIMIT })
     @Post('local/signup')
     async localSignUp(@Body() body: LocalSignUpDto) {
         return this.authService.localSignUp(body);
@@ -68,6 +73,7 @@ export class AuthController {
     })
     @ApiBearerAuth()
     @UseGuards(JwtAuthGuard)
+    @SkipThrottle()
     @Get('check')
     async checkAuth(@User() user: UserJwt) {
         return this.authService.checkAuth(user);

@@ -5,6 +5,7 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import { Model, Types } from 'mongoose';
 import { AuditLogService } from 'src/audit-log/audit-log.service';
 import { UserJwt } from 'src/lib/Decorators/UserJwt';
+import { clientUrl } from 'src/lib/utils/clientUrl';
 import { DiscordIntegration, DiscordIntegrationDocument, DiscordProblem } from 'src/schema/DiscordIntegration.schema';
 import { Project, ProjectDocument } from 'src/schema/Project.schema';
 import { User, UserDocument } from 'src/schema/User.schema';
@@ -17,9 +18,6 @@ import { UpdateDiscordIntegrationDto } from './dto/discord.dto';
 const STATE_TTL_MS = 10 * 60 * 1000;
 
 const base64url = (value: string | Buffer) => Buffer.from(value).toString('base64url');
-
-/** Where links in Discord messages and the post-connect redirect point. */
-export const clientUrl = (path: string) => `${(process.env.CLIENT_BASE_URL ?? 'http://localhost:5173').replace(/\/$/, '')}${path}`;
 
 export const redirectUri = () =>
     process.env.DISCORD_REDIRECT_URI ?? `${process.env.PUBLIC_API_ORIGIN ?? 'http://localhost:5000'}/api/integrations/discord/callback`;

@@ -1,10 +1,8 @@
 import axios from 'axios';
-
-const isProduction = import.meta.env.VITE_SOFTWARE_END === 'production';
-const apiBaseUrl = isProduction ? '/api' : 'http://localhost:5000/api';
+import { API_URL } from './config';
 
 const axiosInstance = axios.create({
-    baseURL: apiBaseUrl,
+    baseURL: API_URL,
     headers: {
         'Content-Type': 'application/json'
     },

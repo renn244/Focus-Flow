@@ -1,7 +1,9 @@
 import { Logger } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { OnGatewayConnection, OnGatewayDisconnect, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { Types } from 'mongoose';
+import { UserJwt } from 'src/lib/Decorators/UserJwt';
 import { TeamSharedService } from './team.shared.service';
 
 type Connection = { userId: string; projectId: string };
@@ -17,6 +19,7 @@ export class TeamGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
     constructor(
         private readonly teamSharedService: TeamSharedService,
+        private readonly jwtService: JwtService,
     ) {}
 
     @WebSocketServer() io: Server
@@ -49,12 +52,21 @@ export class TeamGateway implements OnGatewayConnection, OnGatewayDisconnect {
         return [...(this.presence.get(projectId)?.keys() ?? [])];
     }
 
+    /** Who the socket belongs to comes from its sign-in token, never from what the browser claims. */
+    private readUserId(client: Socket) {
+        try {
+            return this.jwtService.verify<UserJwt>(String(client.handshake?.auth?.token ?? '')).id ?? '';
+        } catch {
+            return '';
+        }
+    }
+
     async handleConnection(client: Socket) {
-        const userId = String(client.handshake?.query?.userId ?? '');
+        const userId = this.readUserId(client);
         const projectId = String(client.handshake?.query?.projectId ?? '');
 
         if (!userId || !Types.ObjectId.isValid(projectId)) {
-            this.logger.warn(`Rejected socket ${client.id}: missing user or invalid project id`);
+            this.logger.warn(`Rejected socket ${client.id}: not signed in or invalid project id`);
             client.disconnect(true);
             return;
         }
