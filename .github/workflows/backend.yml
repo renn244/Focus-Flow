@@ -1,0 +1,87 @@
+name: Backend
+
+# Pull requests run the tests. A push to main runs the tests, then deploys.
+on:
+  pull_request:
+    paths: [backend/**, .github/workflows/backend.yml]
+  push:
+    branches: [main]
+    paths: [backend/**, .github/workflows/backend.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      # Same Node version as the Azure app.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci
+      - run: npm test
+
+      # Not "npm run build": that one also uploads source maps to Sentry.
+      - run: npx nest build
+
+      # Azure installs the packages itself, so it only needs the compiled code and the package list.
+      # The build script is left out because Azure would run it again.
+      - name: Pack for Azure
+        run: |
+          mkdir deploy
+          cp -R dist package.json package-lock.json deploy/
+          npm pkg delete scripts.build --prefix deploy
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend
+          path: backend/deploy
+          retention-days: 3
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    # Two pushes never deploy over each other.
+    concurrency: backend-production
+    permissions:
+      contents: read
+      # Signs in to Azure without a stored password.
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: backend
+          path: deploy
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name: focusflow-api-renn244
+          package: deploy
+
+      # 401 means the app is up, connected to the database and asking for a sign-in.
+      - name: Check that it answers
+        run: |
+          for try in $(seq 1 20); do
+            code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' https://focusflow-api-renn244.azurewebsites.net/api/auth/check || true)
+            echo "Try $try: $code"
+            [ "$code" = 401 ] && exit 0
+            sleep 10
+          done
+          exit 1
