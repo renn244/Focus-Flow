@@ -41,7 +41,6 @@
     "@nestjs/websockets": "^11.2.9",
     "@sentry/cli": "^2.46.0",
     "@sentry/nestjs": "^9.31.0",
-    "@sentry/profiling-node": "^9.31.0",
     "bcrypt": "^6.0.0",
     "cache-manager": "^7.0.0",
     "class-transformer": "^0.5.1",
