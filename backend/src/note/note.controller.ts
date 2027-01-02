@@ -12,7 +12,7 @@ import { CheckResourceTaskSource } from 'src/task/decorators/ResourceTaskSource.
 import { TaskAccessGuard } from 'src/task/guards/TaskAccessGuard';
 import { CreateNoteDto, NoteDto, NoteSummaryDto, NoteVersionDto, NoteVersionListDto, TaskNoteRefDto, UpdateNoteDto } from './dto/note.dto';
 import { NoteAccessGuard, NoteDeleteGuard } from './guards/NoteAccessGuard';
-import { MAX_NOTE_IMAGE_SIZE_BYTES, NOTE_IMAGES_ROUTE, NoteImageStorageService } from './note-image-storage.service';
+import { MAX_NOTE_IMAGE_SIZE_BYTES, NoteImageStorageService } from './note-image-storage.service';
 import { NoteService } from './note.service';
 
 const noteImageUpload = FileInterceptor('file', {
@@ -133,9 +133,8 @@ export class NoteController {
             throw new BadRequestException('An image is required');
         }
 
-        const filename = await this.noteImageStorage.store(file);
         const origin = process.env.PUBLIC_API_ORIGIN || `${request.protocol}://${request.get('host')}`;
-        return { url: `${origin}${NOTE_IMAGES_ROUTE}/${filename}` };
+        return { url: await this.noteImageStorage.store(file, origin) };
     }
 
     @ApiOperation({ summary: 'Delete a note (author or project admin)' })

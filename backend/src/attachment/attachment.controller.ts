@@ -1,33 +1,22 @@
 import { BadRequestException, Controller, Delete, Get, Param, Post, Req, Res, StreamableFile, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
-import { diskStorage } from 'multer';
-import { mkdirSync } from 'fs';
-import * as path from 'path';
-import { randomUUID } from 'crypto';
+import { memoryStorage } from 'multer';
 import { Response } from 'express';
 import { Types } from 'mongoose';
 import { User, UserJwt } from 'src/lib/Decorators/UserJwt';
 import { ParseObjectIdPipe } from 'src/lib/customPipes/ParseObjectIdPipe';
 import { JwtAuthGuard } from 'src/lib/guards/JwtAuthGuard';
-import { ALLOWED_ATTACHMENT_MIME_TYPES, ATTACHMENTS_DIRECTORY, MAX_ATTACHMENT_SIZE_BYTES } from './attachment.constants';
+import { ALLOWED_ATTACHMENT_MIME_TYPES, MAX_ATTACHMENT_SIZE_BYTES } from './attachment.constants';
 import { AttachmentService } from './attachment.service';
 import { AttachmentDto } from './dto/response.dto';
 import { AttachmentAccessGuard } from './guards/AttachmentAccessGuard';
 import { AttachmentDeleteGuard } from './guards/AttachmentDeleteGuard';
 import { AttachmentTaskAccessGuard } from './guards/AttachmentTaskAccessGuard';
-import { createReadStream } from 'fs';
 
-mkdirSync(ATTACHMENTS_DIRECTORY, { recursive: true });
 
 const attachmentUpload = FileInterceptor('file', {
-    storage: diskStorage({
-        destination: ATTACHMENTS_DIRECTORY,
-        filename: (_request, file, callback) => {
-            const extension = path.extname(file.originalname).toLowerCase();
-            callback(null, `${randomUUID()}${extension}`);
-        },
-    }),
+    storage: memoryStorage(),
     limits: { fileSize: MAX_ATTACHMENT_SIZE_BYTES, files: 1 },
     fileFilter: (_request, file, callback) => {
         if (!ALLOWED_ATTACHMENT_MIME_TYPES.has(file.mimetype)) {
@@ -88,10 +77,10 @@ export class AttachmentController {
         @Param('attachmentId', ParseObjectIdPipe) attachmentId: Types.ObjectId,
         @Res({ passthrough: true }) response: Response,
     ) {
-        const { attachment, filePath } = await this.attachmentService.getAttachmentFile(attachmentId);
+        const { attachment, stream } = await this.attachmentService.getAttachmentFile(attachmentId);
         response.type(attachment.mimeType);
         response.attachment(attachment.originalName);
-        return new StreamableFile(createReadStream(filePath));
+        return new StreamableFile(stream);
     }
 
     @ApiOperation({ summary: 'Delete your attachment or any attachment as a project admin' })

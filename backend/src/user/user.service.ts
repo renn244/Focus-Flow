@@ -134,8 +134,7 @@ export class UserService {
       throw new NotFoundException('User not found');
     }
 
-    const storedAvatar = await this.avatarStorage.store(file);
-    const avatarUrl = `${publicOrigin}/uploads/avatars/${storedAvatar.filename}`;
+    const avatarUrl = await this.avatarStorage.store(file, publicOrigin);
 
     let updatedUser: UserDocument | null;
     try {
@@ -147,12 +146,12 @@ export class UserService {
         )
         .select('-password');
     } catch (error) {
-      await this.avatarStorage.remove(storedAvatar.filename);
+      await this.avatarStorage.removeByUrl(avatarUrl);
       throw error;
     }
 
     if (!updatedUser) {
-      await this.avatarStorage.remove(storedAvatar.filename);
+      await this.avatarStorage.removeByUrl(avatarUrl);
       throw new NotFoundException('User not found');
     }
 

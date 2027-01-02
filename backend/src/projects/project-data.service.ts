@@ -1,9 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { promises as fs } from 'fs';
 import { Model, Types } from 'mongoose';
-import * as path from 'path';
-import { ATTACHMENTS_DIRECTORY } from 'src/attachment/attachment.constants';
+import { removeAttachmentFile } from 'src/attachment/attachment-storage';
 import { Attachment } from 'src/schema/Attachment.schema';
 import { Board } from 'src/schema/Board.schema';
 import { Column } from 'src/schema/Column.schema';
@@ -100,10 +98,8 @@ export class ProjectDataService {
 
     private async removeAttachmentFile(storedFilename?: string) {
         if (!storedFilename) return;
-        const filePath = path.resolve(ATTACHMENTS_DIRECTORY, storedFilename);
-        if (!filePath.startsWith(`${ATTACHMENTS_DIRECTORY}${path.sep}`)) return;
-        await fs.unlink(filePath).catch((error: NodeJS.ErrnoException) => {
-            if (error.code !== 'ENOENT') this.logger.warn(`Could not remove ${storedFilename}: ${error.message}`);
+        await removeAttachmentFile(storedFilename).catch((error: Error) => {
+            this.logger.warn(`Could not remove ${storedFilename}: ${error.message}`);
         });
     }
 }

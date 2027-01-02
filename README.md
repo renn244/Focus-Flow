@@ -96,7 +96,7 @@ flowchart LR
     end
 
     DB[(MongoDB)]
-    Files[["uploads/<br/>attachments, images"]]
+    Files[["Cloudinary or local disk<br/>attachments, images"]]
     Mail["SMTP<br/>(Nodemailer)"]
     DiscordAPI["Discord"]
 
@@ -198,6 +198,7 @@ Every setting is listed with a comment in [`backend/.env.example`](backend/.env.
 
 - **Required:** `MONGODB_URI` and `JWT_SECRET`.
 - **Email** (`SMTP_*`) sends confirmations, password resets and two-step codes. The app works without it; those emails just won't send. With Gmail, use an [app password](https://myaccount.google.com/apppasswords).
+- **Uploads** go to `backend/uploads` on your computer. Set `CLOUDINARY_URL` to keep them in Cloudinary instead.
 - **Optional:** GitHub sign-in, Discord and Sentry.
 
 ## Scripts
@@ -216,5 +217,4 @@ Every setting is listed with a comment in [`backend/.env.example`](backend/.env.
 ## Known limitations
 
 - Two-step sign-in is for password accounts. GitHub accounts rely on GitHub's own security.
-- Images placed inside notes stay on disk when their project is deleted. Everything else in the project is removed.
-- Uploaded files live on the server's disk (`backend/uploads`), so a hosted setup needs persistent storage.
+- Images placed inside notes are kept when their project is deleted. Everything else in the project is removed.
