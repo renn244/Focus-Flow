@@ -3,18 +3,16 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
 import { loadEsm } from 'load-esm';
+import { deleteImage, uploadImage, usesCloudinary } from 'src/lib/cloudinary';
 import {
   ALLOWED_AVATAR_MIME_TYPES,
   AVATARS_DIRECTORY,
 } from './avatar.constants';
 
-export type StoredAvatar = {
-  filename: string;
-};
-
 @Injectable()
 export class AvatarStorageService {
-  async store(file: Express.Multer.File): Promise<StoredAvatar> {
+  /** Saves the picture and resolves with its public address. */
+  async store(file: Express.Multer.File, publicOrigin: string): Promise<string> {
     const { fileTypeFromBuffer } =
       await loadEsm<typeof import('file-type')>('file-type');
     const detectedFileType = await fileTypeFromBuffer(file.buffer);
@@ -26,6 +24,10 @@ export class AvatarStorageService {
       throw new BadRequestException('Avatar must be a JPG, PNG, or WebP image');
     }
 
+    if (usesCloudinary()) {
+      return uploadImage(file.buffer, 'avatars');
+    }
+
     const filename = `${randomUUID()}.${detectedFileType.ext}`;
     const filePath = this.resolvePath(filename);
     if (!filePath) {
@@ -35,12 +37,17 @@ export class AvatarStorageService {
     await mkdir(AVATARS_DIRECTORY, { recursive: true });
     await writeFile(filePath, file.buffer, { flag: 'wx' });
 
-    return { filename };
+    return `${publicOrigin}/uploads/avatars/${filename}`;
   }
 
   async removeByUrl(avatarUrl?: string) {
     if (!avatarUrl) {
       return;
+    }
+
+    if (usesCloudinary()) {
+      // A leftover picture is not worth failing the request for.
+      await deleteImage(avatarUrl).catch(() => undefined);
     }
 
     const filename = avatarUrl.split('/uploads/avatars/')[1];
@@ -51,7 +58,7 @@ export class AvatarStorageService {
     await this.remove(filename);
   }
 
-  async remove(filename: string) {
+  private async remove(filename: string) {
     const filePath = this.resolvePath(filename);
     if (!filePath) {
       return;
