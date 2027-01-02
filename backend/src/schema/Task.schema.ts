@@ -29,7 +29,7 @@ export class Task {
     @Prop({ required: true })
     title: string;
 
-    @Prop({ minlength: 10, maxlength: 300 })
+    @Prop({ maxlength: 300 })
     description?: string;
 
     @Prop({ enum: ["low", "medium", "high"], default: "low" })
