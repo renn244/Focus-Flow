@@ -11,6 +11,8 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // The host's proxy sits in front of the app; this makes req.ip the visitor's address.
+  app.set('trust proxy', 1);
   // Notes send whole Tiptap documents, which can outgrow the 100kb default.
   app.useBodyParser('json', { limit: '1mb' });
 

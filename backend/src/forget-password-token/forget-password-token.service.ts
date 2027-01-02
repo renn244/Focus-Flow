@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { EmailService } from 'src/email/email.service';
+import { clientUrl } from 'src/lib/utils/clientUrl';
 import generateToken from 'src/lib/utils/generateToken';
 import { PasswordToken, PasswordTokenDocument } from 'src/schema/PasswordToken';
 import { CreateForgetPasswordTokenDto } from './dto/create-forget-password-token.dto';
@@ -42,7 +43,7 @@ export class ForgetPasswordTokenService {
         }
 
         const token = await this.createToken({ email });
-        const confirmationUrl = `${process.env.CLIENT_BASE_URL}/change-password?token=${token.token}&email=${email}`;
+        const confirmationUrl = clientUrl(`/change-password?token=${token.token}&email=${email}`);
 
         await this.emailService.sendEmail({
             to: email, subject: 'Reset password',
@@ -65,7 +66,7 @@ export class ForgetPasswordTokenService {
             throw new NotFoundException('No reset password token found for this email');
         }
 
-        const confirmationUrl = `${process.env.CLIENT_BASE_URL}/change-password?token=${token.token}&email=${email}`;
+        const confirmationUrl = clientUrl(`/change-password?token=${token.token}&email=${email}`);
         await this.emailService.sendEmail({
             to: email, subject: 'Reset password',
             template: 'reset-password',

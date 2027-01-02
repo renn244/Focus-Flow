@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
 import { io, Socket } from 'socket.io-client';
+import { SOCKET_ORIGIN } from '@/lib/config';
 import { useAuthContext } from './authContext';
 
 export type ProjectSocketContextType = { socket: Socket | undefined; }
@@ -27,12 +28,14 @@ export const ProjectSocketProvider = ({
     useEffect(() => {
         if(!user || !projectId) return;
 
-        const socket = io('http://localhost:5000', {
+        const socket = io(SOCKET_ORIGIN, {
             autoConnect: true,
             reconnection: true,
             reconnectionAttempts: 5,
             transports: ['websocket'],
-            query: { userId: user._id, projectId: projectId }
+            // The server reads who is connecting from the sign-in token.
+            auth: { token: localStorage.getItem('access_token') },
+            query: { projectId }
         })
 
         setSocket(socket);

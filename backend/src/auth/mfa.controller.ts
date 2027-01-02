@@ -1,7 +1,9 @@
 import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { User, UserJwt } from 'src/lib/Decorators/UserJwt';
 import { JwtAuthGuard } from 'src/lib/guards/JwtAuthGuard';
+import { EMAIL_LIMIT, SignInThrottlerGuard } from 'src/lib/guards/SignInThrottlerGuard';
 import { AuthService } from './auth.service';
 import {
   MfaCodeDto,
@@ -12,6 +14,7 @@ import {
 import { MfaService } from './mfa.service';
 
 @ApiTags('Two-step sign-in')
+@UseGuards(SignInThrottlerGuard)
 @Controller('auth/mfa')
 export class MfaController {
   constructor(
@@ -35,6 +38,7 @@ export class MfaController {
 
   @ApiOperation({ summary: 'Email a one-time sign-in code' })
   @HttpCode(200)
+  @Throttle({ default: EMAIL_LIMIT })
   @Post('email')
   async email(@Body() body: MfaTicketDto) {
     return this.mfaService.sendEmailCode(body.mfaToken);

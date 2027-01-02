@@ -5,10 +5,11 @@ import { Types } from 'mongoose';
 import { ParseObjectIdPipe } from 'src/lib/customPipes/ParseObjectIdPipe';
 import { User, UserJwt } from 'src/lib/Decorators/UserJwt';
 import { JwtAuthGuard } from 'src/lib/guards/JwtAuthGuard';
+import { clientUrl } from 'src/lib/utils/clientUrl';
 import { CheckResourceProjectSource } from 'src/projects/decorators/ResourceProjectSource.decorator';
 import { ProjectAdminAccessGuard } from 'src/projects/guards/ProjectAdminAccessGuard';
 import { TeamSharedService } from 'src/team/team.shared.service';
-import { clientUrl, DiscordIntegrationService } from './discord-integration.service';
+import { DiscordIntegrationService } from './discord-integration.service';
 import { DiscordNotifierService } from './discord-notifier.service';
 import { DiscordCallbackQueryDto, DiscordChannelDto, DiscordIntegrationDto, DiscordStatusDto, UpdateDiscordIntegrationDto } from './dto/discord.dto';
 

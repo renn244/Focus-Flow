@@ -5,6 +5,7 @@ import { VerifyEmailToken, VerifyEmailTokenDocument } from 'src/schema/VerifyEma
 import { UserService } from 'src/user/user.service';
 import { CreateVerifyTokenDto } from './dto/create-verify-token.dto';
 import { EmailService } from 'src/email/email.service';
+import { clientUrl } from 'src/lib/utils/clientUrl';
 import generateToken from 'src/lib/utils/generateToken';
 import { VerifyEmailTokenDto } from './dto/verify-email-token.dto';
 import { ResendEmailTokenDto } from './dto/resend-email-token.dto';
@@ -60,7 +61,7 @@ export class VerifyEmailTokenService {
 
     async sendEmailVerification(email: string, userId: Types.ObjectId) {
         const token = await this.create({ email, userId });
-        const confirmationUrl = `${process.env.CLIENT_BASE_URL}/confirmation-verify-email?token=${token.token}&email=${token.email}`
+        const confirmationUrl = clientUrl(`/confirmation-verify-email?token=${token.token}&email=${token.email}`)
 
         if (!token) {
             throw new ServiceUnavailableException('Failed to create verification token');
@@ -84,7 +85,7 @@ export class VerifyEmailTokenService {
             throw new NotFoundException('No verification token found for this email');
         }
 
-        const confirmationUrl = `${process.env.CLIENT_BASE_URL}/confirmation-verify-email?token=${token.token}&email=${token.email}`        
+        const confirmationUrl = clientUrl(`/confirmation-verify-email?token=${token.token}&email=${token.email}`)        
         await this.emailService.sendEmail({
             to: token.email,  subject: 'Verify your email',
             template: 'email-confirmation', context: { email: token.email, confirmationUrl }
@@ -107,7 +108,7 @@ export class VerifyEmailTokenService {
         }
 
         const token = await this.create({ email: user.email, userId: user._id });
-        const confirmationUrl = `${process.env.CLIENT_BASE_URL}/confirmation-verify-email?token=${token.token}&email=${token.email}`;
+        const confirmationUrl = clientUrl(`/confirmation-verify-email?token=${token.token}&email=${token.email}`);
 
         await this.emailService.sendEmail({
             to: token.email, subject: 'Verify your email',

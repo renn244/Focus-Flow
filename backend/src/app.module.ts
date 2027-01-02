@@ -19,6 +19,8 @@ import { AuditLogModule } from './audit-log/audit-log.module';
 import { NoteModule } from './note/note.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ScheduleModule } from '@nestjs/schedule';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { SIGN_IN_LIMIT } from './lib/guards/SignInThrottlerGuard';
 import { DiscordModule } from './integrations/discord/discord.module';
 
 @Module({
@@ -26,6 +28,7 @@ import { DiscordModule } from './integrations/discord/discord.module';
     SentryModule.forRoot(),
     EventEmitterModule.forRoot(),
     ScheduleModule.forRoot(),
+    ThrottlerModule.forRoot([SIGN_IN_LIMIT]),
     ConfigModule.forRoot({ isGlobal: true }),
     CacheModule.register({ 
       isGlobal: true, 

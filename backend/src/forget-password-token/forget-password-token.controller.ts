@@ -1,10 +1,13 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { EMAIL_LIMIT, SignInThrottlerGuard } from 'src/lib/guards/SignInThrottlerGuard';
 import { ForgetPasswordTokenService } from './forget-password-token.service';
 import { SendResetLinkDto } from './dto/send-reset-link.dto';
 import { ResendResetLinkDto } from './dto/resend-reset-link.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ApiBadGatewayResponse, ApiBadRequestResponse, ApiNotFoundResponse, ApiOkResponse, ApiResponse } from '@nestjs/swagger';
 
+@UseGuards(SignInThrottlerGuard)
 @Controller('forget-password-token')
 export class ForgetPasswordTokenController {
     constructor(
@@ -22,6 +25,7 @@ export class ForgetPasswordTokenController {
         status: 201, description: 'Reset password link sent to your email', 
         example: { message: 'reset password sent to your email'} 
     })
+    @Throttle({ default: EMAIL_LIMIT })
     @Post('send-reset-link')
     async sendResetLink(@Body() body: SendResetLinkDto) {
         return this.forgetPasswordTokenService.sendResetLink(body);
@@ -32,6 +36,7 @@ export class ForgetPasswordTokenController {
         status: 200, description: 'Reset password link resent to your email', 
         example: { message: 'reset password link resent to you email' }
     })
+    @Throttle({ default: EMAIL_LIMIT })
     @Post('resend-reset-link')
     async resendResetLink(@Body() body: ResendResetLinkDto) {
         return this.forgetPasswordTokenService.resendResetLink(body);

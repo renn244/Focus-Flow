@@ -9,10 +9,12 @@ export class GithubStrategy extends PassportStrategy(Strategy) {
         configService: ConfigService,
     ) {
         super({
-            clientID: configService.get<string>('GITHUB_CLIENT_ID') || '',
+            // GitHub sign-in is optional, but the strategy refuses to start without an id.
+            clientID: configService.get<string>('GITHUB_CLIENT_ID') || 'not-configured',
             clientSecret: configService.get<string>('GITHUB_CLIENT_SECRET') || '',
             callbackURL: configService.get<string>('GITHUB_CALLBACK_URL') || '',
-            scope: ['read:user', 'user:email', 'repo', 'public_repo']
+            // Only the profile and email are used, so never ask for access to repositories.
+            scope: ['read:user', 'user:email']
         })
     }
 
